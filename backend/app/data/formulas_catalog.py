@@ -1,0 +1,167 @@
+"""Complete 14-Category Antenna & RF Engineering Formula Database (KaTeX-ready)."""
+
+FORMULA_CATEGORIES: list[dict] = [
+    {
+        "id": "cat_01_em_fundamentals",
+        "title": "Category 1: Electromagnetic Wave Fundamentals",
+        "formulas": [
+            {"id": "em_wavelength", "name": "Wavelength", "latex": r"\lambda = \frac{c_0}{f}", "variables": "c0 = 2.99792458e8 m/s, f = frequency (Hz)", "units": "m"},
+            {"id": "em_frequency", "name": "Frequency", "latex": r"f = \frac{c_0}{\lambda}", "variables": "lambda = wavelength (m)", "units": "Hz"},
+            {"id": "em_velocity", "name": "Wave Velocity", "latex": r"v = f\lambda = \frac{c_0}{\sqrt{\varepsilon_r \mu_r}}", "variables": "er = relative permittivity, mur = relative permeability", "units": "m/s"},
+            {"id": "em_period", "name": "Period", "latex": r"T = \frac{1}{f}", "variables": "f = frequency (Hz)", "units": "s"},
+            {"id": "em_omega", "name": "Angular Frequency", "latex": r"\omega = 2\pi f", "variables": "f = frequency (Hz)", "units": "rad/s"},
+            {"id": "em_wavenumber", "name": "Wavenumber (Phase Constant)", "latex": r"k = \frac{2\pi}{\lambda} = \frac{\omega}{c_0}", "variables": "lambda = wavelength (m)", "units": "rad/m"},
+            {"id": "em_eta0", "name": "Free-Space Intrinsic Impedance", "latex": r"\eta_0 = \sqrt{\frac{\mu_0}{\varepsilon_0}} \approx 376.73\,\Omega", "variables": "mu0 = 4*pi*1e-7 H/m, eps0 = 8.854e-12 F/m", "units": "ohm"},
+            {"id": "em_eh_ratio", "name": "Far-Field E & H Relationship", "latex": r"\frac{|\mathbf{E}|}{|\mathbf{H}|} = \eta_0, \quad \mathbf{H} = \frac{\hat{r} \times \mathbf{E}}{\eta_0}", "variables": "r_hat = radial unit vector", "units": "V/m, A/m"},
+            {"id": "em_poynting", "name": "Time-Average Power Density", "latex": r"S_{\text{avg}} = \frac{1}{2}\operatorname{Re}(\mathbf{E}\times\mathbf{H}^*) = \frac{|\mathbf{E}|^2}{2\eta_0} = \frac{\eta_0|\mathbf{H}|^2}{2}", "variables": "|E| = peak electric field (V/m)", "units": "W/m^2"},
+        ],
+    },
+    {
+        "id": "cat_02_dipole",
+        "title": "Category 2: Dipole Antenna",
+        "formulas": [
+            {"id": "dip_len_ideal", "name": "Total Half-Wave Length (Ideal)", "latex": r"L_{\text{ideal}} = \frac{\lambda}{2} = \frac{c_0}{2f}", "variables": "lambda = free-space wavelength (m)", "units": "m"},
+            {"id": "dip_arm", "name": "Individual Arm Length", "latex": r"L_{\text{arm}} = \frac{L_{\text{prac}}}{2}", "variables": "L_prac = practical resonant length (m)", "units": "m"},
+            {"id": "dip_prac", "name": "Practical End-Effect Correction", "latex": r"L_{\text{prac}} = K\,\frac{\lambda}{2}\quad (K \approx 0.94\text{–}0.98)", "variables": "K = thin-wire L/d shortening factor", "units": "m"},
+            {"id": "dip_rr", "name": "Half-Wave Radiation Resistance", "latex": r"R_r = \frac{\eta_0}{2\pi}\int_0^\pi \frac{\cos^2(\frac{\pi}{2}\cos\theta)}{\sin\theta}\,d\theta \approx 73.13\,\Omega", "variables": "Referenced to current maximum", "units": "ohm"},
+            {"id": "dip_dir", "name": "Half-Wave Directivity", "latex": r"D = \frac{4\pi U_{\max}}{P_{\text{rad}}} = 1.643 \;(2.15\,\text{dBi})", "variables": "Benchmark 0 dBd reference", "units": "dBi"},
+            {"id": "dip_gain", "name": "Dipole Gain", "latex": r"G = e_{cd}\,D, \quad e_{cd} = \frac{R_r}{R_r + R_{\text{loss}}}", "variables": "e_cd = conductor-dielectric radiation efficiency", "units": "dBi"},
+            {"id": "dip_zin", "name": "Exact Half-Wave Input Impedance", "latex": r"Z_{\text{in}}(\lambda/2) = 73.13 + j42.5\,\Omega", "variables": "Inductive reactance vanishes near L ~ 0.48*lambda", "units": "ohm"},
+            {"id": "dip_curr", "name": "Current Distribution", "latex": r"I(z) = I_0\sin\left[k\left(\frac{L}{2} - |z|\right)\right], \quad |z|\le \frac{L}{2}", "variables": "I0 = current amplitude (A)", "units": "A"},
+        ],
+    },
+    {
+        "id": "cat_03_monopole",
+        "title": "Category 3: Monopole Antenna",
+        "formulas": [
+            {"id": "mono_len", "name": "Quarter-Wave Length (Ideal)", "latex": r"L_{\text{ideal}} = \frac{\lambda}{4}", "variables": "lambda = wavelength (m)", "units": "m"},
+            {"id": "mono_prac", "name": "Practical Monopole Length", "latex": r"L_{\text{prac}} = K\,\frac{\lambda}{4}", "variables": "K = end-effect factor (~0.94-0.98)", "units": "m"},
+            {"id": "mono_rr", "name": "Monopole Radiation Resistance", "latex": r"R_{r,\text{mono}} = \frac{1}{2}R_{r,\text{dipole}} \approx 36.56\,\Omega", "variables": "Image theory over infinite PEC ground", "units": "ohm"},
+            {"id": "mono_gp", "name": "Minimum Ground-Plane Radius", "latex": r"R_{\text{gp}} \ge \frac{\lambda}{4}\;(\text{solid disk or } \ge 4\text{ radials})", "variables": "Finite ground tilts peak lobe upward", "units": "m"},
+            {"id": "mono_gain", "name": "Monopole Directivity (Infinite PEC)", "latex": r"D_{\text{mono}} = 2\,D_{\text{dipole}} = 3.286 \;(5.17\,\text{dBi})", "variables": "Upper hemisphere radiation only", "units": "dBi"},
+            {"id": "mono_zin", "name": "Quarter-Wave Input Impedance", "latex": r"Z_{\text{in}}(\lambda/4) = 36.56 + j21.25\,\Omega", "variables": "45 deg drooping radials lift R_in toward 50 ohm", "units": "ohm"},
+        ],
+    },
+    {
+        "id": "cat_04_yagi",
+        "title": "Category 4: Yagi-Uda Antenna",
+        "formulas": [
+            {"id": "yagi_refl", "name": "Reflector Starting Length", "latex": r"L_{\text{refl}} \approx 0.495\,\lambda\quad (\text{NBS starting value})", "variables": "Requires NEC-2 optimization with boom correction", "units": "m"},
+            {"id": "yagi_driv", "name": "Driven Element Starting Length", "latex": r"L_{\text{driv}} \approx 0.473\,\lambda", "variables": "Center-fed dipole or folded dipole", "units": "m"},
+            {"id": "yagi_dir", "name": "Director Starting Length", "latex": r"L_{\text{dir},i} \approx (0.455 - 0.004i)\,\lambda", "variables": "i = director index (empirical taper)", "units": "m"},
+            {"id": "yagi_sp", "name": "Element Spacing", "latex": r"S_{\text{refl}} \approx 0.20\lambda, \quad S_{\text{dir}} \approx 0.20\text{–}0.35\lambda", "variables": "Wider director spacing increases boom gain", "units": "m"},
+            {"id": "yagi_boom", "name": "Total Boom Length", "latex": r"L_{\text{boom}} = S_{\text{refl}} + \sum_{i=1}^{N_d} S_{\text{dir},i}", "variables": "N_d = number of directors", "units": "m"},
+            {"id": "yagi_gain", "name": "Boom-Length Gain Estimate", "latex": r"G_{\text{est}} \approx 10\log_{10}\left(3.2 + 6.8\frac{L_{\text{boom}}}{\lambda}\right)\,\text{dBi}", "variables": "Empirical NBS/Kraus approximation", "units": "dBi"},
+            {"id": "yagi_fb", "name": "Front-to-Back Ratio", "latex": r"\text{F/B} = 10\log_{10}\frac{U(\theta_0,\phi_0)}{U(\theta_0,\phi_0+\pi)}", "variables": "Typically 12-20 dB depending on tuning", "units": "dB"},
+            {"id": "yagi_zin", "name": "Feed Impedance & Matching", "latex": r"Z_{\text{driv}} \approx 18\text{–}30\,\Omega \;\xrightarrow{\text{Gamma / Hairpin / 4:1 Balun}}\; 50\,\Omega", "variables": "Mutual coupling lowers R_in", "units": "ohm"},
+        ],
+    },
+    {
+        "id": "cat_05_parabolic",
+        "title": "Category 5: Parabolic Reflector Antenna",
+        "formulas": [
+            {"id": "dish_area", "name": "Physical Aperture Area", "latex": r"A = \frac{\pi D^2}{4}", "variables": "D = dish diameter (m)", "units": "m^2"},
+            {"id": "dish_aeff", "name": "Effective Aperture", "latex": r"A_{\text{eff}} = \eta_{\text{ap}}\,A", "variables": "eta_ap = aperture efficiency (0.50-0.70 typical)", "units": "m^2"},
+            {"id": "dish_gain", "name": "Parabolic Dish Gain", "latex": r"G = \eta_{\text{ap}}\left(\frac{\pi D}{\lambda}\right)^2", "variables": "Linear gain; G_dBi = 10*log10(G)", "units": "dBi"},
+            {"id": "dish_focal", "name": "Focal Length & Dish Depth", "latex": r"f = \left(\frac{f}{D}\right)D, \quad d_{\text{dish}} = \frac{D^2}{16f}", "variables": "f/D typically 0.35-0.55", "units": "m"},
+            {"id": "dish_hpbw", "name": "Half-Power Beamwidth", "latex": r"\text{HPBW} \approx 70^\circ\,\frac{\lambda}{D}\;(\text{tapered}), \quad 58.4^\circ\,\frac{\lambda}{D}\;(\text{uniform})", "variables": "10 dB edge taper reduces sidelobes", "units": "deg"},
+            {"id": "dish_eta", "name": "Aperture Efficiency Decomposition", "latex": r"\eta_{\text{ap}} = \eta_s\,\eta_i\,\eta_p\,\eta_b\,\eta_{\text{rms}}", "variables": "Spillover, illumination, phase, blockage, Ruze RMS", "units": "dimensionless"},
+        ],
+    },
+    {
+        "id": "cat_06_horn",
+        "title": "Category 6: Horn Antenna",
+        "formulas": [
+            {"id": "horn_area", "name": "Horn Aperture Area", "latex": r"A_p = a_H\,b_E", "variables": "a_H = H-plane width, b_E = E-plane height (m)", "units": "m^2"},
+            {"id": "horn_gain", "name": "Horn Gain", "latex": r"G = \eta_{\text{ap}}\frac{4\pi A_p}{\lambda^2}\quad (\eta_{\text{ap}} \approx 0.51\text{ optimum})", "variables": "Standard gain horn benchmark", "units": "dBi"},
+            {"id": "horn_ebw", "name": "E-Plane & H-Plane Beamwidths", "latex": r"\text{HPBW}_E \approx 56^\circ\frac{\lambda}{b_E}, \quad \text{HPBW}_H \approx 67^\circ\frac{\lambda}{a_H}", "variables": "Approximate optimum-horn formulas", "units": "deg"},
+            {"id": "horn_flare", "name": "Optimum Flare Lengths", "latex": r"\rho_E = \frac{b_E^2}{8s\lambda}\;(s=0.25), \quad \rho_H = \frac{a_H^2}{8t\lambda}\;(t=0.375)", "variables": "Phase-error criteria", "units": "m"},
+            {"id": "horn_wg", "name": "TE10 Waveguide Cutoff", "latex": r"f_{c,10} = \frac{c_0}{2 a_{\text{wg}}}, \quad b_{\text{wg}} \approx \frac{a_{\text{wg}}}{2}", "variables": "a_wg = broad wall width (m)", "units": "Hz"},
+        ],
+    },
+    {
+        "id": "cat_07_patch",
+        "title": "Category 7: Microstrip Patch Antenna",
+        "formulas": [
+            {"id": "patch_w", "name": "Patch Width", "latex": r"W = \frac{c_0}{2f_r}\sqrt{\frac{2}{\varepsilon_r + 1}}", "variables": "er = substrate relative permittivity", "units": "m"},
+            {"id": "patch_ereff", "name": "Effective Dielectric Constant", "latex": r"\varepsilon_{r,\text{eff}} = \frac{\varepsilon_r+1}{2} + \frac{\varepsilon_r-1}{2}\left(1 + \frac{12h}{W}\right)^{-1/2}", "variables": "h = substrate height (m), W/h > 1", "units": "dimensionless"},
+            {"id": "patch_dl", "name": "Fringing Length Extension", "latex": r"\Delta L = 0.412\,h\,\frac{(\varepsilon_{r,\text{eff}}+0.3)(W/h+0.264)}{(\varepsilon_{r,\text{eff}}-0.258)(W/h+0.8)}", "variables": "Hammerstad empirical formula", "units": "m"},
+            {"id": "patch_leff", "name": "Effective & Physical Length", "latex": r"L_{\text{eff}} = \frac{c_0}{2f_r\sqrt{\varepsilon_{r,\text{eff}}}}, \quad L = L_{\text{eff}} - 2\Delta L", "variables": "Dominant TM010 mode", "units": "m"},
+            {"id": "patch_inset", "name": "Inset Feed Depth & Input Resistance", "latex": r"R_{\text{in}}(y_0) = R_{\text{in,edge}}\cos^2\left(\frac{\pi y_0}{L}\right), \quad R_{\text{in,edge}} = \frac{1}{2(G_1 \pm G_{12})}", "variables": "G1, G12 solved via SciPy numerical integration", "units": "ohm, m"},
+            {"id": "patch_bw", "name": "Patch Bandwidth & Ground Plane", "latex": r"\text{FBW}_{\text{VSWR}<2} \approx \frac{1}{\sqrt{2}\,Q_t}, \quad L_g \ge L+6h,\;W_g \ge W+6h", "variables": "1/Qt = 1/Qr + 1/Qd + 1/Qc", "units": "%"},
+            {"id": "patch_circ", "name": "Circular Patch Radius (TM110)", "latex": r"F = \frac{8.791}{f_{\text{GHz}}\sqrt{\varepsilon_r}}, \quad a = \frac{F}{\sqrt{1 + \frac{2h_{\text{cm}}}{\pi\varepsilon_r F}[\ln(\frac{\pi F}{2h_{\text{cm}}})+1.7726]}}", "variables": "chi'_11 = 1.84118", "units": "cm"},
+        ],
+    },
+    {
+        "id": "cat_08_helical",
+        "title": "Category 8: Helical Antenna (Axial Mode)",
+        "formulas": [
+            {"id": "hel_cd", "name": "Helix Circumference & Diameter", "latex": r"C = \pi D \approx \lambda\;(0.75\lambda \le C \le 1.33\lambda)", "variables": "Axial-mode condition", "units": "m"},
+            {"id": "hel_sp", "name": "Turn Spacing & Axial Length", "latex": r"S = C\tan\alpha, \quad L_{\text{ax}} = N S\quad (\alpha \approx 12^\circ\text{–}14^\circ)", "variables": "N = number of turns", "units": "m"},
+            {"id": "hel_gain", "name": "Axial-Mode Gain (Kraus Empirical)", "latex": r"G \approx 15\,N\left(\frac{C}{\lambda}\right)^2\frac{S}{\lambda}\;(\text{empirical}), \quad 12\,N\left(\frac{C}{\lambda}\right)^2\frac{S}{\lambda}\;(\text{conservative})", "variables": "Kraus & Marhefka empirical fit", "units": "dBi"},
+            {"id": "hel_hpbw", "name": "Axial-Mode Beamwidth", "latex": r"\text{HPBW} \approx \frac{52^\circ}{(C/\lambda)\sqrt{N S/\lambda}}", "variables": "Narrow pencil beam", "units": "deg"},
+            {"id": "hel_ar", "name": "Input Impedance & Axial Ratio", "latex": r"Z_{\text{in}} \approx 140\left(\frac{C}{\lambda}\right)\,\Omega, \quad \text{AR} = \frac{2N+1}{2N}", "variables": "Circular polarization (RHCP / LHCP)", "units": "ohm, linear"},
+        ],
+    },
+    {
+        "id": "cat_09_phased",
+        "title": "Category 9: Phased-Array Antenna",
+        "formulas": [
+            {"id": "arr_af", "name": "Uniform Linear Array Factor", "latex": r"|AF(\theta)| = \left|\frac{\sin(N\psi/2)}{N\sin(\psi/2)}\right|, \quad \psi = kd\sin\theta + \beta", "variables": "N = elements, d = spacing (m)", "units": "linear"},
+            {"id": "arr_beta", "name": "Progressive Phase Shift", "latex": r"\beta = -k d\sin\theta_0 = -\frac{2\pi d}{\lambda}\sin\theta_0", "variables": "theta0 = steering angle from broadside", "units": "rad"},
+            {"id": "arr_grating", "name": "Grating-Lobe Avoidance Condition", "latex": r"\frac{d}{\lambda} < \frac{1}{1 + |\sin\theta_{0,\max}|}", "variables": "d < 0.5*lambda guarantees no grating lobes for +/-90 deg", "units": "dimensionless"},
+            {"id": "arr_hpbw", "name": "Steered Beamwidth & Array Gain", "latex": r"\text{HPBW} \approx \frac{0.886\,\lambda}{N d\cos\theta_0}\,\text{rad}, \quad G_{\text{arr}} \approx e_{\text{feed}}\,N\,G_{\text{elem}}\cos\theta_0", "variables": "Aperture projection cos(theta0) scan loss", "units": "rad, dBi"},
+        ],
+    },
+    {
+        "id": "cat_10_pattern",
+        "title": "Category 10: Radiation Pattern Parameters",
+        "formulas": [
+            {"id": "pat_u", "name": "Radiation Intensity", "latex": r"U(\theta,\phi) = r^2 S_{\text{avg}}(r,\theta,\phi)", "variables": "Power per unit solid angle", "units": "W/sr"},
+            {"id": "pat_dir", "name": "Directivity", "latex": r"D(\theta,\phi) = \frac{4\pi U(\theta,\phi)}{P_{\text{rad}}}, \quad P_{\text{rad}} = \iint_{4\pi} U\,d\Omega", "variables": "Ratio to isotropic radiator", "units": "dBi"},
+            {"id": "pat_gain", "name": "IEEE & Realized Gain", "latex": r"G = e_{cd} D, \quad G_{\text{realized}} = e_r e_{cd} D = (1-|\Gamma|^2)G", "variables": "Distinguishes mismatch loss", "units": "dBi"},
+            {"id": "pat_bw", "name": "HPBW & FNBW", "latex": r"\text{HPBW} = |\theta_{-3\text{dB},R} - \theta_{-3\text{dB},L}|, \quad \text{FNBW} = |\theta_{\text{null},R} - \theta_{\text{null},L}|", "variables": "Main-lobe angular widths", "units": "deg"},
+            {"id": "pat_sll", "name": "Front-to-Back & Side-Lobe Level", "latex": r"\text{F/B} = G_{\max,\text{dBi}} - G_{\text{back},\text{dBi}}, \quad \text{SLL} = G_{\max,\text{dBi}} - G_{\text{SL,max},\text{dBi}}", "variables": "Beam cleanliness metrics", "units": "dB"},
+        ],
+    },
+    {
+        "id": "cat_11_matching",
+        "title": "Category 11: Impedance Matching & Smith Chart",
+        "formulas": [
+            {"id": "mat_gamma", "name": "Complex Reflection Coefficient", "latex": r"\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0} = |\Gamma|e^{j\theta_\Gamma}", "variables": "Z_L = R + jX (ohm), Z0 = line impedance (ohm)", "units": "dimensionless"},
+            {"id": "mat_vswr", "name": "VSWR & Return Loss", "latex": r"\text{VSWR} = \frac{1+|\Gamma|}{1-|\Gamma|}, \quad \text{RL} = -20\log_{10}|\Gamma|\,\text{dB}", "variables": "VSWR=2.0 <=> RL=9.54 dB", "units": "ratio, dB"},
+            {"id": "mat_ml", "name": "Mismatch Loss & Reflected Power", "latex": r"\text{ML} = -10\log_{10}(1-|\Gamma|^2), \quad P_{\text{refl}} = |\Gamma|^2 P_{\text{inc}}", "variables": "Mismatch efficiency e_r = 1 - |Gamma|^2", "units": "dB, W"},
+            {"id": "mat_qwt", "name": "Quarter-Wave Transformer", "latex": r"Z_q = \sqrt{Z_0 R_L}, \quad \ell = \frac{\lambda_g}{4}", "variables": "Requires purely real load R_L", "units": "ohm, m"},
+            {"id": "mat_lnet", "name": "L-Network Q Factor", "latex": r"Q = \sqrt{\frac{R_{\text{high}}}{R_{\text{low}}} - 1}, \quad X_s = \pm Q R_{\text{low}}, \quad B_p = \mp \frac{Q}{R_{\text{high}}}", "variables": "For real/absorbed reactance transformations", "units": "ohm, S"},
+        ],
+    },
+    {
+        "id": "cat_12_efficiency",
+        "title": "Category 12: Antenna Efficiency",
+        "formulas": [
+            {"id": "eff_rad", "name": "Conductor-Dielectric Radiation Efficiency", "latex": r"e_{cd} = \frac{R_r}{R_r + R_{\text{loss}}} = \frac{P_{\text{rad}}}{P_{\text{in}}}", "variables": "R_loss = conductor + dielectric loss", "units": "ratio"},
+            {"id": "eff_mis", "name": "Reflection (Mismatch) Efficiency", "latex": r"e_r = 1 - |\Gamma|^2", "variables": "|Gamma| = reflection coefficient magnitude", "units": "ratio"},
+            {"id": "eff_tot", "name": "Total Antenna Efficiency", "latex": r"e_0 = e_r\,e_c\,e_d = (1-|\Gamma|^2)\,e_{cd}", "variables": "Combined feed & ohmic efficiency", "units": "ratio"},
+            {"id": "eff_ap", "name": "Aperture Efficiency", "latex": r"\eta_{\text{ap}} = \frac{A_{\text{eff}}}{A_{\text{phys}}} = \frac{\lambda^2 G}{4\pi A_{\text{phys}}}", "variables": "For horn & parabolic reflectors", "units": "ratio"},
+        ],
+    },
+    {
+        "id": "cat_13_bw_pol",
+        "title": "Category 13: Bandwidth & Polarization",
+        "formulas": [
+            {"id": "bw_abs", "name": "Absolute & Fractional Bandwidth", "latex": r"\Delta f = f_H - f_L, \quad \text{FBW} = \frac{f_H - f_L}{f_0}, \quad f_0 = \frac{f_H+f_L}{2}", "variables": "Or geometric mean sqrt(f_L*f_H) for wideband", "units": "Hz, %"},
+            {"id": "bw_q", "name": "Quality Factor & Bandwidth Relation", "latex": r"Q = \frac{\omega W_{\text{stored}}}{P_{\text{diss}}}, \quad \text{FBW} = \frac{\text{VSWR}-1}{Q\sqrt{\text{VSWR}}}", "variables": "Chu-Harrington fundamental limit on electrically small antennas", "units": "dimensionless"},
+            {"id": "pol_ar", "name": "Axial Ratio & Polarization Mismatch", "latex": r"\text{AR} = \frac{E_{\text{major}}}{E_{\text{minor}}}, \quad \text{PLF} = |\hat{\rho}_w \cdot \hat{\rho}_a^*|^2 = \cos^2\Delta\psi\;(\text{linear})", "variables": "Linear-to-CP gives PLF = 0.5 (-3.01 dB)", "units": "linear, dB"},
+        ],
+    },
+    {
+        "id": "cat_14_link_budget",
+        "title": "Category 14: RF Communication & Link Budget",
+        "formulas": [
+            {"id": "rf_friis", "name": "Friis Transmission Equation", "latex": r"P_r = P_t\,G_t\,G_r\left(\frac{\lambda}{4\pi d}\right)^2 (1-|\Gamma_t|^2)(1-|\Gamma_r|^2)\,\text{PLF}", "variables": "Valid in far field d >= 2D^2/lambda", "units": "W"},
+            {"id": "rf_fspl", "name": "Free-Space Path Loss (FSPL)", "latex": r"\text{FSPL}_{\text{dB}} = 20\log_{10}\left(\frac{4\pi d}{\lambda}\right) = 32.44 + 20\log_{10}(f_{\text{MHz}}) + 20\log_{10}(d_{\text{km}})", "variables": "d = range (m or km)", "units": "dB"},
+            {"id": "rf_eirp", "name": "Effective Isotropic Radiated Power", "latex": r"\text{EIRP}_{\text{dBm}} = P_{\text{tx,dBm}} - L_{\text{tx,cable}} - L_{\text{tx,conn}} + G_{\text{tx,dBi}}", "variables": "Regulatory limit benchmark", "units": "dBm"},
+            {"id": "rf_prx", "name": "Received Power & Link Margin", "latex": r"P_{\text{rx,dBm}} = \text{EIRP} - \text{FSPL} - L_{\text{pol}} - L_{\text{point}} + G_{\text{rx}} - L_{\text{rx}}, \quad M = P_{\text{rx}} - S_{\text{rx}}", "variables": "M >= 10 dB recommended for fading margin", "units": "dBm, dB"},
+        ],
+    },
+]
