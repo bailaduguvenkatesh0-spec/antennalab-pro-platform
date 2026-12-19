@@ -155,3 +155,44 @@ def test_db_catalog_and_fastapi_endpoints(tmp_path):
 
         pdf_r = client.post("/api/export/pdf", json={"antenna_type": "half_wave_dipole", "frequency": 433, "frequency_unit": "MHz"})
         assert pdf_r.status_code == 200 and pdf_r.content[:4] == b"%PDF"
+
+
+def test_l_network_exactness_all_regimes():
+    """Verify every L-network solution transforms Z_L to exactly Z0 + j0 across R_L > Z0 and R_L <= Z0."""
+    for r_load, x_load in ((73.13, 42.5), (100.0, 20.0), (150.0, -60.0), (25.0, -10.0), (30.0, 40.0), (50.0, 25.0)):
+        res = calculate_impedance_matching(r_load=r_load, x_load=x_load, z0=50.0, freq_value=2450.0, freq_unit="MHz")
+        z_l = complex(r_load, x_load)
+        assert len(res["l_network_solutions"]) >= 1
+        for sol in res["l_network_solutions"]:
+            b = sol["shunt_susceptance_s"]
+            x = sol["series_reactance_ohm"]
+            if "Shunt at Load" in sol["topology"]:
+                z_in = (1.0 / ((1.0 / z_l) + 1j * b)) + 1j * x
+            else:
+                z_in = 1.0 / ((1.0 / (z_l + 1j * x)) + 1j * b)
+            assert abs(z_in - 50.0) < 0.05, f"L-network failed for {z_l} [{sol['topology']}]: Z_in={z_in}"
+
+
+def test_yagi_h_plane_and_patch_feedline_synthesis():
+    yagi = generate_radiation_pattern("yagi", {"frequency": 2450.0, "frequency_unit": "MHz", "num_directors": 4})
+    assert max(yagi["h_plane"]["norm_db"]) == pytest.approx(0.0, abs=0.01)
+
+    ex14 = calculate_antenna(
+        "microstrip_patch",
+        {"frequency": 10.0, "frequency_unit": "GHz", "er": 2.2, "substrate_thickness_mm": 1.588, "loss_tangent": 0.0009},
+    )
+    assert ex14["dimensions"]["patch_width_W"]["mm"] == pytest.approx(11.85, abs=0.05)
+    assert ex14["dimensions"]["patch_length_L"]["mm"] == pytest.approx(9.053, abs=0.05)
+
+    fr4 = calculate_antenna(
+        "microstrip_patch",
+        {"frequency": 2450.0, "frequency_unit": "MHz", "er": 4.4, "substrate_thickness_mm": 1.6, "loss_tangent": 0.02},
+    )
+    assert fr4["dimensions"]["feedline_width_w0"]["mm"] == pytest.approx(3.06, abs=0.1)
+
+    lb = calculate_link_budget(
+        freq_value=2450.0, freq_unit="MHz", distance_km=1.0, tx_power_dbm=19.0, tx_gain_dbi=3.2, rx_gain_dbi=3.2
+    )
+    assert lb["fresnel_r1_mid_m"] == pytest.approx(0.5 * math.sqrt(0.122364 * 1000.0), abs=0.1)
+    assert lb["prop_delay_us"] == pytest.approx(1000.0 / 299792458.0 * 1e6, abs=0.01)
+

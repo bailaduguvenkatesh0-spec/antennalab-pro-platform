@@ -52,7 +52,8 @@ def calculate_impedance_matching(
         if radicand >= 0.0:
             for sign in (1.0, -1.0):
                 b = sign * math.sqrt(radicand) - b_l
-                x = (1.0 / z0) * ((b + b_l) / (g_l * g_l + (b + b_l) ** 2))
+                # Z1 = 1 / (G_L + j*(B + B_L)) => X must cancel Im(Z1) = -(B + B_L) / |Y1|^2
+                x = (b + b_l) / (g_l * g_l + (b + b_l) ** 2)
                 l_solutions.append(_describe_l_net("Shunt at Load -> Series at Source", b, x, omega))
     else:
         # Series X with Z_L, then shunt B across source (when R_L < Z0)
@@ -201,6 +202,9 @@ def calculate_link_budget(
     # Max range at link_margin = 0 dB (keeping all fixed losses constant)
     allowable_fspl_db = fspl_db + link_margin_db
     max_range_m = (lam / (4.0 * math.pi)) * (10.0 ** (allowable_fspl_db / 20.0))
+    # First Fresnel zone radius at path midpoint & free-space propagation delay
+    fresnel_r1_mid_m = 0.5 * math.sqrt(lam * dist_m)
+    prop_delay_us = (dist_m / C0) * 1.0e6
 
     return {
         "frequency_hz": freq_hz,
@@ -214,10 +218,13 @@ def calculate_link_budget(
         "link_margin_db": round(link_margin_db, 3),
         "link_viable": link_margin_db >= 0.0,
         "max_los_range_km": round(max_range_m / 1000.0, 3),
+        "fresnel_r1_mid_m": round(fresnel_r1_mid_m, 3),
+        "prop_delay_us": round(prop_delay_us, 3),
         "breakdown_steps": [
             f"FSPL = 20*log10(4*pi*d/lambda) = {fspl_db:.2f} dB @ d = {distance_km:.3f} km",
             f"EIRP = P_tx ({tx_power_dbm:.2f}) - L_tx ({tx_cable_loss_db+tx_connector_loss_db:.2f}) + G_tx ({tx_gain_dbi:.2f}) = {eirp_dbm:.2f} dBm",
-            f"P_rx = EIRP - FSPL - L_pol({polarization_loss_db:.2f}) - L_point({pointing_loss_db:.2f}) - L_rx({rx_cable_loss_db+rx_connector_loss_db:.2f}) + G_rx({rx_gain_dbi:.2f}) = {rx_power_dbm:.2f} dBm",
+            f"P_rx = EIRP - FSPL - L_pol({polarization_loss_db:.2f}) - L_point({pointing_loss_db:.2f}) - L_rx({rx_cable_loss_db+rx_connector_loss_db:.2f}) - L_fade({misc_fade_margin_db:.2f}) + G_rx({rx_gain_dbi:.2f}) = {rx_power_dbm:.2f} dBm",
             f"Link Margin = P_rx - Sens ({rx_sensitivity_dbm:.2f}) = {link_margin_db:.2f} dB",
+            f"1st Fresnel Radius @ midpoint = {fresnel_r1_mid_m:.2f} m | Prop delay = {prop_delay_us:.2f} us",
         ],
     }

@@ -4,8 +4,67 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-slate-50 text-slate-900 transition-colors duration-200;
   }
+  html.dark body {
+    @apply bg-navy-900 text-slate-100;
+  }
+}
+
+/* Automatic cohesive dark-mode surface mapping for existing cards, tables & inputs */
+html.dark .bg-white {
+  background-color: #0f1f3d !important;
+  color: #e2e8f0;
+}
+html.dark .bg-slate-50 {
+  background-color: #081226 !important;
+}
+html.dark .bg-slate-100 {
+  background-color: #162a4f !important;
+}
+html.dark .bg-navy-50 {
+  background-color: #18305a !important;
+  color: #cbd5e1 !important;
+}
+html.dark .border-slate-200,
+html.dark .border-slate-100,
+html.dark .border-slate-300 {
+  border-color: #243c69 !important;
+}
+html.dark .text-navy-800,
+html.dark .text-navy-900,
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+html.dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #12264d !important;
+  color: #f8fafc !important;
+  border-color: #2c4a7f !important;
+}
+html.dark .bg-teal-50\/60,
+html.dark .hover\:bg-teal-50:hover {
+  background-color: rgba(13, 148, 136, 0.16) !important;
+}
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  color: #fde68a !important;
+}
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+html.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  color: #fecaca !important;
 }
 
 .katex-display {

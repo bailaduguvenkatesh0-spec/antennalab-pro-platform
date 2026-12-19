@@ -98,15 +98,16 @@ def _pattern_field_fn(pattern_type: str, params: dict[str, Any]):
         n_dir = int(require_range("num_directors", float(params.get("num_directors", 4)), 1, 20))
         boom_lam = 0.20 + 0.25 * n_dir
         gain_dbi = db_from_linear(3.2 + 6.8 * boom_lam)
-        # Analytical directional cardioid/array approximation aligned along +Z (theta=0) or +X (theta=90, phi=0)
+        # Endfire Hansen-Woodyard style directional model aligned along +X (theta=90, phi=0)
         def f_yagi(theta: np.ndarray, phi: np.ndarray) -> np.ndarray:
-            cos_psi = np.sin(theta) * np.cos(phi)  # Broadside boresight along +X
+            cos_psi = np.sin(theta) * np.cos(phi)  # Boresight along +X
             psi = np.arccos(np.clip(cos_psi, -1.0, 1.0))
-            u = 0.5 * np.pi * boom_lam * (1.0 - cos_psi)
+            n_eff = max(2, n_dir + 1)
+            u = 0.25 * np.pi * (1.0 - cos_psi)
             safe_u = np.where(np.abs(u) < 1e-6, 1e-6, u)
-            af = np.where(np.abs(u) < 1e-6, 1.0, np.abs(np.sin(n_dir * safe_u / 2.0) / (n_dir * np.sin(safe_u / 2.0))))
-            elem = np.sqrt(np.clip(0.5 * (1.0 + cos_psi), 0.05, 1.0))
-            return elem * np.power(np.clip(np.cos(psi / 2.0), 0.05, 1.0), 1.5) * (0.25 + 0.75 * af)
+            af = np.where(np.abs(u) < 1e-6, 1.0, np.abs(np.sin(n_eff * safe_u) / (n_eff * np.sin(safe_u))))
+            fb_cardioid = np.clip(0.55 + 0.45 * cos_psi, 0.08, 1.0)
+            return fb_cardioid * (0.12 + 0.88 * af) * np.power(np.clip(np.cos(psi / 2.0), 0.04, 1.0), 0.8)
         return f_yagi, gain_dbi
 
     if t in ("patch", "microstrip_patch"):
@@ -182,7 +183,9 @@ def _pattern_field_fn(pattern_type: str, params: dict[str, Any]):
             s_hp = np.sin(half_psi)
             safe_s = np.where(np.abs(s_hp) < 1e-6, 1e-6, s_hp)
             af = np.where(np.abs(s_hp) < 1e-6, 1.0, np.abs(np.sin(n_el * half_psi) / (n_el * safe_s)))
-            return af * np.sqrt(np.clip(np.cos(theta), 0.1, 1.0) ** 2 + 0.1)
+            # Pure cosine element factor over ground (no artificial +0.1 sidelobe floor)
+            elem = np.maximum(0.01, np.abs(np.cos(theta)))
+            return af * elem
         return f_arr, gain_dbi
 
     raise ValueError(f"Unsupported pattern antenna type '{pattern_type}'.")
@@ -204,9 +207,9 @@ def generate_radiation_pattern(pattern_type: str, params: dict[str, Any]) -> dic
     e_db_norm = np.maximum(-40.0, 20.0 * np.log10(np.maximum(1e-4, e_mag)))
     e_dbi = peak_gain_dbi + e_db_norm
 
-    # H-plane: for dipole/monopole (vertical Z-axis), H-plane is XY (theta=90, phi=0..360);
-    # for Z-boresight antennas (patch/helix/horn/dish/array), H-plane is YZ (phi=90 deg)
-    if pattern_type.lower().strip() in ("dipole", "half_wave_dipole", "monopole", "quarter_wave_monopole"):
+    # H-plane: dipole/monopole/yagi share XY horizontal plane (theta=90, phi=0..360);
+    # Z-boresight antennas (patch/helix/horn/dish/array) use YZ (phi=90 deg)
+    if pattern_type.lower().strip() in ("dipole", "half_wave_dipole", "monopole", "quarter_wave_monopole", "yagi", "yagi_uda"):
         theta_h = np.full_like(rad, 0.5 * np.pi)
         phi_h = rad
     else:

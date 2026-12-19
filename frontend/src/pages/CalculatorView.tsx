@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Download, Save } from "lucide-react";
 import { api } from "../api/client";
 import { AntennaDiagram } from "../components/AntennaDiagram";
+import { PlotlyChart } from "../components/PlotlyChart";
+import { SmithChartSvg } from "../components/SmithChartSvg";
 import type { AntennaDoc, FreqUnit } from "../types/antenna";
 
 interface CalculatorViewProps {
@@ -347,24 +349,71 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({ antennas, initia
                   </div>
                 </div>
                 {matchRes && (
-                  <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <div className="rounded-xl bg-slate-50 p-3 text-xs space-y-1">
-                      <div><strong>|Γ|:</strong> {matchRes.reflection_coefficient.magnitude} ∠ {matchRes.reflection_coefficient.phase_deg}°</div>
-                      <div><strong>VSWR:</strong> {matchRes.vswr}:1 | <strong>Return Loss:</strong> {matchRes.return_loss_db} dB</div>
-                      <div><strong>Mismatch Loss:</strong> {matchRes.mismatch_loss_db} dB ({matchRes.mismatch_efficiency_pct}% delivered)</div>
-                      <div><strong>Quarter-Wave Zq:</strong> {matchRes.quarter_wave_transformer.zq_ohm} Ω (air λ/4 = {matchRes.quarter_wave_transformer.physical_length_air_mm} mm)</div>
+                  <>
+                    <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+                      <div className="rounded-xl bg-slate-50 p-3 text-xs space-y-1">
+                        <div><strong>|Γ|:</strong> {matchRes.reflection_coefficient.magnitude} ∠ {matchRes.reflection_coefficient.phase_deg}°</div>
+                        <div><strong>VSWR:</strong> {matchRes.vswr}:1 | <strong>Return Loss:</strong> {matchRes.return_loss_db} dB</div>
+                        <div><strong>Mismatch Loss:</strong> {matchRes.mismatch_loss_db} dB ({matchRes.mismatch_efficiency_pct}% delivered)</div>
+                        <div><strong>Quarter-Wave Zq:</strong> {matchRes.quarter_wave_transformer.zq_ohm} Ω (air λ/4 = {matchRes.quarter_wave_transformer.physical_length_air_mm} mm)</div>
+                      </div>
+                      <div className="rounded-xl bg-teal-50/60 p-3 text-xs space-y-1">
+                        <div className="font-bold text-teal-800">Analytical L-Network Solutions (Verified):</div>
+                        {matchRes.l_network_solutions.map((sol: any, idx: number) => (
+                          <div key={idx} className="border-t border-teal-200 pt-1">
+                            <div className="font-semibold">{sol.topology}</div>
+                            <div>Shunt: {sol.shunt_component.type} ({sol.shunt_component.value_pf ? `${sol.shunt_component.value_pf} pF` : `${sol.shunt_component.value_nh} nH`})</div>
+                            <div>Series: {sol.series_component.type} ({sol.series_component.value_nh ? `${sol.series_component.value_nh} nH` : `${sol.series_component.value_pf} pF`})</div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2">
+                        <SmithChartSvg
+                          gammaRe={matchRes.reflection_coefficient.real}
+                          gammaIm={matchRes.reflection_coefficient.imag}
+                          zNormRe={rLoad / Math.max(1, z0)}
+                          zNormIm={xLoad / Math.max(1, z0)}
+                          vswr={matchRes.vswr}
+                        />
+                      </div>
                     </div>
-                    <div className="rounded-xl bg-teal-50/60 p-3 text-xs space-y-1">
-                      <div className="font-bold text-teal-800">Analytical L-Network Solutions:</div>
-                      {matchRes.l_network_solutions.map((sol: any, idx: number) => (
-                        <div key={idx} className="border-t border-teal-200 pt-1">
-                          <div className="font-semibold">{sol.topology}</div>
-                          <div>Shunt: {sol.shunt_component.type} ({sol.shunt_component.value_pf ? `${sol.shunt_component.value_pf} pF` : `${sol.shunt_component.value_nh} nH`})</div>
-                          <div>Series: {sol.series_component.type} ({sol.series_component.value_nh ? `${sol.series_component.value_nh} nH` : `${sol.series_component.value_pf} pF`})</div>
+                    {(() => {
+                      const f0 = freq;
+                      const Q = 18;
+                      const fArr = Array.from({ length: 81 }, (_, i) => f0 * (0.85 + (0.30 * i) / 80));
+                      const s11Arr = fArr.map((f) => {
+                        const xEff = xLoad + Q * Math.max(0.5, rLoad) * (f / f0 - f0 / f);
+                        const den = Math.hypot(rLoad + z0, xEff);
+                        const num = Math.hypot(rLoad - z0, xEff);
+                        const g = Math.min(0.9999, Math.max(1e-4, num / Math.max(1e-9, den)));
+                        return Number(Math.max(-40, 20 * Math.log10(g)).toFixed(2));
+                      });
+                      const vswrArr = s11Arr.map((s) => {
+                        const g = Math.pow(10, s / 20);
+                        return Number(Math.min(8, (1 + g) / Math.max(1e-4, 1 - g)).toFixed(2));
+                      });
+                      return (
+                        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                          <PlotlyChart
+                            className="h-[230px] w-full"
+                            data={[
+                              { x: fArr, y: s11Arr, type: "scatter", mode: "lines", name: "|S₁₁| (dB)", line: { color: "#6366f1", width: 2.2 } },
+                              { x: [fArr[0], fArr[fArr.length - 1]], y: [-10, -10], type: "scatter", mode: "lines", name: "-10 dB", line: { color: "#d97706", dash: "dash" } },
+                            ]}
+                            layout={{ title: `Estimated S₁₁ Response (Q=${Q})`, xaxis: { title: `Freq (${unit})` }, yaxis: { title: "dB", range: [-40, 0] } }}
+                          />
+                          <PlotlyChart
+                            className="h-[230px] w-full"
+                            data={[
+                              { x: fArr, y: vswrArr, type: "scatter", mode: "lines", name: "VSWR", line: { color: "#0d9488", width: 2.2 } },
+                              { x: [fArr[0], fArr[fArr.length - 1]], y: [2, 2], type: "scatter", mode: "lines", name: "VSWR = 2", line: { color: "#dc2626", dash: "dash" } },
+                            ]}
+                            layout={{ title: "Estimated VSWR vs Frequency", xaxis: { title: `Freq (${unit})` }, yaxis: { title: "VSWR", range: [1, 8] } }}
+                          />
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                      );
+                    })()}
+                  </>
                 )}
               </div>
             </>

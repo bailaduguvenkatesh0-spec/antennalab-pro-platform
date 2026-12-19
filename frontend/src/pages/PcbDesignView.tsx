@@ -18,6 +18,7 @@ export const PcbDesignView: React.FC<PcbDesignViewProps> = ({ substrates }) => {
   const [rowsM, setRowsM] = useState(2);
   const [colsN, setColsN] = useState(2);
   const [res, setRes] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const selectedSub = substrates.find((s) => s.id === subId);
 
@@ -61,8 +62,17 @@ export const PcbDesignView: React.FC<PcbDesignViewProps> = ({ substrates }) => {
 
   useEffect(() => {
     const run = async () => {
-      const p = buildPayload();
-      setRes(await api.calcAntenna(p.antenna_type, p.params));
+      if (!Number.isFinite(freqMhz) || freqMhz <= 0 || !Number.isFinite(er) || er < 1 || !Number.isFinite(hMm) || hMm <= 0) {
+        setError("Frequency, substrate εr (≥1), and thickness h must be valid positive values.");
+        return;
+      }
+      setError(null);
+      try {
+        const p = buildPayload();
+        setRes(await api.calcAntenna(p.antenna_type, p.params));
+      } catch (e: any) {
+        setError(e.message || "Failed to calculate PCB patch.");
+      }
     };
     void run();
   }, [patchMode, freqMhz, er, tanD, hMm, rowsM, colsN]);
@@ -72,9 +82,11 @@ export const PcbDesignView: React.FC<PcbDesignViewProps> = ({ substrates }) => {
       <div>
         <h2 className="text-2xl font-bold text-navy-800">PCB Microstrip Antenna Design & Substrate Studio</h2>
         <p className="text-sm text-slate-600">
-          Datasheet dielectric database (editable per board lot/frequency), SciPy numerical edge conductance, KiCad footprint export, and openEMS script export.
+          Datasheet dielectric database (editable per board lot/frequency), SciPy numerical edge conductance, synthesized 50 Ω feedline width, KiCad footprint export, and openEMS script export.
         </p>
       </div>
+
+      {error && <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
 
       {/* Substrate Reference Table */}
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -193,10 +205,13 @@ export const PcbDesignView: React.FC<PcbDesignViewProps> = ({ substrates }) => {
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-slate-200 bg-white p-4">
-                  <div className="text-xs text-slate-500">IEEE / Array Gain</div>
+                  <div className="text-xs text-slate-500">{res.performance.array_gain_dbi !== undefined ? "Array Gain" : "IEEE Gain"}</div>
                   <div className="mt-1 text-lg font-bold text-teal-700">
                     {res.performance.array_gain_dbi ?? res.performance.gain_ieee_dbi} dBi
                   </div>
+                  {res.performance.element_gain_dbi !== undefined && (
+                    <div className="text-[11px] text-slate-500">Element: {res.performance.element_gain_dbi} dBi</div>
+                  )}
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white p-4">
                   <div className="text-xs text-slate-500">VSWR&lt;2 Bandwidth</div>
@@ -208,8 +223,11 @@ export const PcbDesignView: React.FC<PcbDesignViewProps> = ({ substrates }) => {
                   <div className="mt-1 text-lg font-bold text-navy-800">{res.performance.radiation_efficiency_pct}%</div>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white p-4">
-                  <div className="text-xs text-slate-500">Edge R_in</div>
+                  <div className="text-xs text-slate-500">Edge R_in / 50Ω w₀</div>
                   <div className="mt-1 text-lg font-bold text-navy-800">{res.performance.edge_input_impedance_ohm ?? 50} Ω</div>
+                  <div className="text-[11px] text-slate-500">
+                    {res.performance.feedline_50ohm_width_mm ? `w₀ = ${res.performance.feedline_50ohm_width_mm} mm` : "TM110 mode"}
+                  </div>
                 </div>
               </div>
 

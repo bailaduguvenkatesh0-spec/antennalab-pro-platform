@@ -163,15 +163,10 @@ def _calculate_patch_rectangular(lam_m: float, freq_hz: float, er: float, h_mm: 
     ratio = min(1.0, max(0.0, z0 / r_in_edge))
     y0_m = (l_m / math.pi) * math.acos(math.sqrt(ratio))
 
-    # Quality factor & efficiency (Balanis Sec. 14.2.5)
-    q_rad = (C0 * math.sqrt(eps_reff)) / (4.0 * freq_hz * h_m * (1.0 / (2.0 * r_in_edge)) * 120.0 * math.pi) if False else None
-    # Standard cavity Q terms:
+    # Standard cavity Q terms (Balanis Sec. 14.2.5)
     q_d = 1.0 / tan_d if tan_d > 0.0 else 1.0e6
-    rs = math.sqrt((math.pi * freq_hz * 4.0e-7 * math.pi) / 5.8e7)
     q_c = h_m * math.sqrt(math.pi * freq_hz * 4.0e-7 * math.pi * 5.8e7)
-    # Approximate Q_rad for rectangular patch (Pozar / Balanis)
-    q_r = (C0 * eps_reff) / (4.0 * freq_hz * h_m) * (2.0 / 3.0) if (er > 1.0) else 20.0
-    # More accurate Q_r from radiation conductance:
+    # Radiation Q from total parallel slot conductance 2*(G1+G12)
     z_patch_approx = (ETA0 / math.sqrt(eps_reff)) * (h_m / w_m)
     q_r = (math.pi / 4.0) * (1.0 / max(1e-6, (g1 + g12) * z_patch_approx))
     inv_qt = (1.0 / q_r) + (1.0 / q_d) + (1.0 / q_c)
@@ -179,10 +174,19 @@ def _calculate_patch_rectangular(lam_m: float, freq_hz: float, er: float, h_mm: 
     e_cd = q_t / q_r
     fbw_vswr2 = 1.0 / (math.sqrt(2.0) * q_t)  # (VSWR - 1) / (Q_t * sqrt(VSWR)) for VSWR=2
 
-    # Directivity from aperture/slot pair (~6.5 - 7.5 dBi typical)
-    dir_lin = (4.0 * math.pi * (w_m / lam_m)) / max(1e-6, (120.0 * math.pi * (g1 + g12))) * (1.0 / (w_m / lam_m))
-    # Directivity D_2 from Balanis Eq. 14-53:
+    # Directivity D_2 from Balanis Eq. 14-53 (two radiating slots in phase)
     dir_lin = (2.0 * (2.0 * math.pi * w_m / lam_m) ** 2) / max(1e-9, i1 + i12)
+
+    # Hammerstad microstrip line width for target impedance Z0 (used for KiCad/PCB synthesis)
+    a_h = (z0 / 60.0) * math.sqrt((er + 1.0) / 2.0) + ((er - 1.0) / (er + 1.0)) * (0.23 + 0.11 / er)
+    b_h = (377.0 * math.pi) / (2.0 * z0 * math.sqrt(er))
+    w_over_h = (8.0 * math.exp(a_h)) / max(1e-6, math.exp(2.0 * a_h) - 2.0)
+    if w_over_h > 2.0:
+        w_over_h = (2.0 / math.pi) * (
+            b_h - 1.0 - math.log(2.0 * b_h - 1.0)
+            + ((er - 1.0) / (2.0 * er)) * (math.log(b_h - 1.0) + 0.39 - 0.61 / er)
+        )
+    w_feed_m = w_over_h * h_m
 
     lg_min_m = l_m + 6.0 * h_m
     wg_min_m = w_m + 6.0 * h_m
@@ -195,6 +199,7 @@ def _calculate_patch_rectangular(lam_m: float, freq_hz: float, er: float, h_mm: 
     perf["q_rad"] = round(q_r, 2)
     perf["fractional_bandwidth_pct"] = round(fbw_vswr2 * 100.0, 2)
     perf["bandwidth_mhz"] = round((fbw_vswr2 * freq_hz) / 1.0e6, 3)
+    perf["feedline_50ohm_width_mm"] = round(w_feed_m * 1000.0, 3)
 
     return {
         "patch_shape": "rectangular",
@@ -204,6 +209,7 @@ def _calculate_patch_rectangular(lam_m: float, freq_hz: float, er: float, h_mm: 
             "effective_length_Leff": length_conversions(l_eff_m),
             "fringing_extension_dL": length_conversions(delta_l_m),
             "inset_feed_y0": length_conversions(y0_m),
+            "feedline_width_w0": length_conversions(w_feed_m),
             "min_ground_length_Lg": length_conversions(lg_min_m),
             "min_ground_width_Wg": length_conversions(wg_min_m),
         },
@@ -296,9 +302,10 @@ def calculate_antenna(antenna_type: str, params: dict[str, Any]) -> dict[str, An
         r_rad = _wire_radiation_resistance_dipole(l_ideal, lam)
         r_loss = _copper_loss_resistance(l_prac, wire_dia_mm, freq_hz, conductivity)
         dir_lin = _wire_directivity_dipole(l_ideal, lam)
-        # At exact 0.5*lam Z_in = 73.13 + j42.5; at practical resonant length X_in -> ~0, R_r ~ 67..71 ohm
+        # At exact 0.5*lam Z_in = 73.13 + j42.5; evaluate practical R_rad directly at L_prac
+        r_rad_prac = _wire_radiation_resistance_dipole(l_prac, lam)
         z_ideal = complex(r_rad, 42.5)
-        z_prac = complex(r_rad * (k_factor ** 2), 0.0)
+        z_prac = complex(r_rad_prac, 0.0)
         perf = _efficiency_metrics(z_prac.real, r_loss, dir_lin, z_prac, z0)
         return {
             "antenna_type": t,
@@ -446,8 +453,7 @@ def calculate_antenna(antenna_type: str, params: dict[str, Any]) -> dict[str, An
         elec_len = require_range("physical_length_lambda", float(params.get("physical_length_lambda", 0.12)), 0.05, 0.25)
         l_phys = elec_len * lam
         helix_dia = 0.02 * lam
-        r_rad = 640.0 * (elec_len ** 2)  # Small-monopole R_r ~ 160*(pi*L/lam)^2 -> wait: 160*pi^2*(L/lam)^2 = 1579*(L/lam)^2
-        r_rad = 1579.1 * (elec_len ** 2)
+        r_rad = 1579.1367 * (elec_len ** 2)  # Small-monopole R_r ~ 160*pi^2*(L/lam)^2
         r_loss = 8.0  # Typical coil + rubber jacket + handheld ground loss (empirical)
         dir_lin = 1.5  # Short monopole ~ 1.76 dBi (handheld body shifts pattern)
         z_in = complex(r_rad + r_loss, 0.0)
@@ -507,8 +513,7 @@ def calculate_antenna(antenna_type: str, params: dict[str, Any]) -> dict[str, An
         # Input frequency treated as lowest operating frequency f_min
         l_cone = 0.25 * lam
         d_disc = 0.7 * l_cone
-        d_cone_base = 0.85 * lam / 3.0  # ~0.28 lambda -> cone half-angle 30 deg -> base dia = L_cone
-        d_cone_base = l_cone
+        d_cone_base = l_cone  # 60 deg flare (30 deg half-angle) => base dia = L_cone
         f_max_hz = freq_hz * 10.0
         perf = _efficiency_metrics(50.0, 1.0, 1.64, complex(50.0, 0.0), z0)
         perf["usable_bandwidth_range_mhz"] = f"{freq_hz/1e6:.1f} - {f_max_hz/1e6:.1f} MHz (10:1 nominal)"

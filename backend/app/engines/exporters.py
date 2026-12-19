@@ -41,7 +41,7 @@ def generate_kicad_footprint(design_result: dict[str, Any]) -> str:
         w = dims["patch_width_W"]["mm"]
         l = dims["patch_length_L"]["mm"]
         y0 = dims.get("inset_feed_y0", {}).get("mm", l * 0.28)
-        w50 = 3.0  # Nominal 50 ohm microstrip line width hint (verify on substrate stackup)
+        w50 = dims.get("feedline_width_w0", {}).get("mm", 3.0)  # Synthesized Hammerstad 50-ohm width
         notch = 1.0
         half_w = w / 2.0
         half_l = l / 2.0

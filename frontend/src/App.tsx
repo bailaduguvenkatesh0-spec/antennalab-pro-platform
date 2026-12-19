@@ -10,9 +10,11 @@ import {
   Home,
   Layers,
   Menu,
+  Moon,
   Radio,
   Settings,
   Signal,
+  Sun,
   X,
 } from "lucide-react";
 import { api } from "./api/client";
@@ -53,6 +55,22 @@ export default function App() {
   const [selectedAntenna, setSelectedAntenna] = useState("half_wave_dipole");
   const [defaultZ0, setDefaultZ0] = useState(50);
   const [apiStatus, setApiStatus] = useState("Connecting...");
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("antennalab-theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", darkMode);
+    try {
+      localStorage.setItem("antennalab-theme", darkMode ? "dark" : "light");
+    } catch {
+      // ignore storage errors
+    }
+  }, [darkMode]);
 
   useEffect(() => {
     const bootstrap = async () => {
@@ -138,9 +156,20 @@ export default function App() {
               {NAV_ITEMS.find((n) => n.id === section)?.label}
             </span>
           </div>
-          <span className="rounded-full bg-navy-50 px-3 py-1 text-[11px] font-semibold text-navy-800">
-            API: {apiStatus}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setDarkMode((d) => !d)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-navy-800 hover:border-teal-500"
+              title="Toggle Dark / Light Theme"
+              aria-label="Toggle theme"
+            >
+              {darkMode ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-navy-700" />}
+              <span>{darkMode ? "Light" : "Dark"}</span>
+            </button>
+            <span className="rounded-full bg-navy-50 px-3 py-1 text-[11px] font-semibold text-navy-800">
+              API: {apiStatus}
+            </span>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-8">
